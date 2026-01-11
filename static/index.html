@@ -1,0 +1,853 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Мониторинг конкурентов</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            opacity: 0.9;
+        }
+
+        .content {
+            padding: 30px;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+            border-bottom: 2px solid #e0e0e0;
+        }
+
+        .tab {
+            padding: 12px 24px;
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 16px;
+            color: #666;
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s;
+        }
+
+        .tab.active {
+            color: #667eea;
+            border-bottom-color: #667eea;
+            font-weight: 600;
+        }
+
+        .tab:hover {
+            color: #667eea;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            font-family: inherit;
+            resize: vertical;
+            min-height: 120px;
+            transition: border-color 0.3s;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        input[type="file"] {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            cursor: pointer;
+        }
+
+        input[type="url"] {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            font-family: inherit;
+        }
+
+        input[type="url"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 14px 28px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            width: 100%;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .result {
+            margin-top: 30px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            display: none;
+        }
+
+        .result.show {
+            display: block;
+        }
+
+        .result h3 {
+            margin-bottom: 15px;
+            color: #333;
+        }
+
+        .result-content {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            max-height: 600px;
+            overflow-y: auto;
+            font-size: 14px;
+            line-height: 1.8;
+        }
+
+        .analysis-section {
+            margin-bottom: 25px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+        }
+
+        .analysis-section h4 {
+            color: #667eea;
+            margin-bottom: 12px;
+            font-size: 16px;
+            font-weight: 600;
+        }
+
+        .analysis-list {
+            list-style: none;
+            padding: 0;
+        }
+
+        .analysis-list li {
+            padding: 8px 12px;
+            margin: 6px 0;
+            background: white;
+            border-radius: 6px;
+            border-left: 3px solid #667eea;
+            transition: transform 0.2s;
+        }
+
+        .analysis-list li:hover {
+            transform: translateX(5px);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .analysis-text {
+            color: #555;
+            line-height: 1.6;
+        }
+
+        .parse-info {
+            background: #e7f3ff;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border-left: 4px solid #2196F3;
+        }
+
+        .parse-info h4 {
+            color: #2196F3;
+            margin-bottom: 10px;
+            font-size: 16px;
+        }
+
+        .parse-info p {
+            margin: 5px 0;
+            color: #555;
+        }
+
+        .parse-info strong {
+            color: #333;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .loading.show {
+            display: block;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .error {
+            background: #fee;
+            color: #c33;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 20px;
+            display: none;
+        }
+
+        .error.show {
+            display: block;
+        }
+
+        .history-btn {
+            background: #6c757d;
+            margin-top: 10px;
+        }
+
+        .history-btn:hover {
+            background: #5a6268;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔍 Мониторинг конкурентов</h1>
+            <p>Анализ текста, изображений и веб-страниц конкурентов</p>
+        </div>
+
+        <div class="content">
+            <div class="tabs">
+                <button class="tab active" onclick="switchTab('text')">Анализ текста</button>
+                <button class="tab" onclick="switchTab('image')">Анализ изображения</button>
+                <button class="tab" onclick="switchTab('url')">Парсинг URL</button>
+            </div>
+
+            <!-- Анализ текста -->
+            <div id="text-tab" class="tab-content active">
+                <div class="form-group">
+                    <label for="text-input">Введите текст конкурента для анализа:</label>
+                    <textarea id="text-input" placeholder="Вставьте текст, который хотите проанализировать..."></textarea>
+                </div>
+                <button class="btn" onclick="analyzeText()">Проанализировать текст</button>
+            </div>
+
+            <!-- Анализ изображения -->
+            <div id="image-tab" class="tab-content">
+                <div class="form-group">
+                    <label for="image-input">Загрузите изображение (баннер, сайт, упаковка):</label>
+                    <input type="file" id="image-input" accept="image/*">
+                </div>
+                <button class="btn" onclick="analyzeImage()">Проанализировать изображение</button>
+            </div>
+
+            <!-- Парсинг URL -->
+            <div id="url-tab" class="tab-content">
+                <div class="form-group">
+                    <label for="url-input">Введите URL сайта конкурента:</label>
+                    <input type="url" id="url-input" placeholder="https://example.com">
+                </div>
+                <button class="btn" onclick="parseUrl()">Парсить и проанализировать</button>
+            </div>
+
+            <!-- Загрузка -->
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <p style="margin-top: 10px;">Обработка запроса...</p>
+            </div>
+
+            <!-- Ошибка -->
+            <div class="error" id="error"></div>
+
+            <!-- Результат -->
+            <div class="result" id="result">
+                <h3>Результат анализа:</h3>
+                <div class="result-content" id="result-content"></div>
+            </div>
+
+            <!-- История -->
+            <button class="btn history-btn" onclick="showHistory()">Показать историю запросов</button>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = '';
+
+        function switchTab(tabName) {
+            // Скрываем все табы
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            document.querySelectorAll('.tab').forEach(btn => {
+                btn.classList.remove('active');
+            });
+
+            // Показываем выбранный таб
+            document.getElementById(tabName + '-tab').classList.add('active');
+            event.target.classList.add('active');
+        }
+
+        function showLoading() {
+            document.getElementById('loading').classList.add('show');
+            document.getElementById('result').classList.remove('show');
+            document.getElementById('error').classList.remove('show');
+        }
+
+        function hideLoading() {
+            document.getElementById('loading').classList.remove('show');
+        }
+
+        function showError(message) {
+            // Фильтруем технические детали ошибок парсинга JSON
+            let cleanMessage = message;
+            
+            // Если сообщение содержит технические детали парсинга JSON, заменяем на понятное сообщение
+            if (message.includes('сильные_стороны') || 
+                message.includes('JSON') || 
+                message.includes('Unexpected') ||
+                message.match(/['"]\s*[а-яё_]+/i)) {
+                cleanMessage = 'Ошибка при обработке ответа от модели. Попробуйте еще раз или используйте другую модель.';
+            }
+            
+            document.getElementById('error').textContent = 'Ошибка: ' + cleanMessage;
+            document.getElementById('error').classList.add('show');
+            document.getElementById('result').classList.remove('show');
+        }
+
+        function formatAnalysis(analysis, analysisType = 'url') {
+            if (!analysis || typeof analysis !== 'object') {
+                return '<p>Данные анализа отсутствуют</p>';
+            }
+
+            let html = '';
+            let designScoreHtml = '';
+            let competitivePotentialHtml = '';
+
+            // Сильные стороны
+            if (analysis.сильные_стороны && Array.isArray(analysis.сильные_стороны) && analysis.сильные_стороны.length > 0) {
+                html += '<div class="analysis-section">';
+                html += '<h4>✅ Сильные стороны</h4>';
+                html += '<ul class="analysis-list">';
+                analysis.сильные_стороны.forEach(item => {
+                    html += `<li>${escapeHtml(item)}</li>`;
+                });
+                html += '</ul></div>';
+            }
+
+            // Слабые стороны
+            if (analysis.слабые_стороны && Array.isArray(analysis.слабые_стороны) && analysis.слабые_стороны.length > 0) {
+                html += '<div class="analysis-section">';
+                html += '<h4>⚠️ Слабые стороны</h4>';
+                html += '<ul class="analysis-list">';
+                analysis.слабые_стороны.forEach(item => {
+                    html += `<li>${escapeHtml(item)}</li>`;
+                });
+                html += '</ul></div>';
+            }
+
+            // Уникальные предложения
+            if (analysis.уникальные_предложения && Array.isArray(analysis.уникальные_предложения) && analysis.уникальные_предложения.length > 0) {
+                html += '<div class="analysis-section">';
+                html += '<h4>💡 Уникальные предложения</h4>';
+                html += '<ul class="analysis-list">';
+                analysis.уникальные_предложения.forEach(item => {
+                    html += `<li>${escapeHtml(item)}</li>`;
+                });
+                html += '</ul></div>';
+            }
+
+            // Рекомендации
+            if (analysis.рекомендации && Array.isArray(analysis.рекомендации) && analysis.рекомендации.length > 0) {
+                html += '<div class="analysis-section">';
+                html += '<h4>📋 Рекомендации</h4>';
+                html += '<ul class="analysis-list">';
+                analysis.рекомендации.forEach(item => {
+                    html += `<li>${escapeHtml(item)}</li>`;
+                });
+                html += '</ul></div>';
+            }
+
+            // Ключевые слова
+            if (analysis.ключевые_слова && Array.isArray(analysis.ключевые_слова) && analysis.ключевые_слова.length > 0) {
+                html += '<div class="analysis-section">';
+                html += '<h4>🔑 Ключевые слова</h4>';
+                html += '<div class="analysis-text">';
+                html += analysis.ключевые_слова.map(kw => `<span style="display: inline-block; background: #667eea; color: white; padding: 4px 10px; margin: 4px; border-radius: 15px; font-size: 13px;">${escapeHtml(kw)}</span>`).join('');
+                html += '</div></div>';
+            }
+
+            // Целевая аудитория
+            if (analysis.целевая_аудитория) {
+                html += '<div class="analysis-section">';
+                html += '<h4>🎯 Целевая аудитория</h4>';
+                html += `<div class="analysis-text">${escapeHtml(analysis.целевая_аудитория)}</div>`;
+                html += '</div>';
+            }
+
+            // Маркетинговые приемы
+            if (analysis.маркетинговые_приемы && Array.isArray(analysis.маркетинговые_приемы) && analysis.маркетинговые_приемы.length > 0) {
+                html += '<div class="analysis-section">';
+                html += '<h4>📢 Маркетинговые приемы</h4>';
+                html += '<ul class="analysis-list">';
+                analysis.маркетинговые_приемы.forEach(item => {
+                    html += `<li>${escapeHtml(item)}</li>`;
+                });
+                html += '</ul></div>';
+            }
+
+            // Поля для анализа изображения (если есть)
+            if (analysis.описание) {
+                html += '<div class="analysis-section">';
+                html += '<h4>📝 Описание</h4>';
+                html += `<div class="analysis-text">${escapeHtml(analysis.описание)}</div>`;
+                html += '</div>';
+            }
+
+            if (analysis.маркетинговые_инсайты && Array.isArray(analysis.маркетинговые_инсайты) && analysis.маркетинговые_инсайты.length > 0) {
+                html += '<div class="analysis-section">';
+                html += '<h4>💡 Маркетинговые инсайты</h4>';
+                html += '<ul class="analysis-list">';
+                analysis.маркетинговые_инсайты.forEach(item => {
+                    html += `<li>${escapeHtml(item)}</li>`;
+                });
+                html += '</ul></div>';
+            }
+
+            if (analysis.визуальный_стиль) {
+                html += '<div class="analysis-section">';
+                html += '<h4>🎨 Визуальный стиль</h4>';
+                html += `<div class="analysis-text">${escapeHtml(analysis.визуальный_стиль)}</div>`;
+                html += '</div>';
+            }
+
+            // Design Score (оценка дизайна/стиля) - в конце
+            if (analysis.design_score !== undefined && analysis.design_score !== null) {
+                const score = parseFloat(analysis.design_score);
+                let scoreColor = '#c33'; // красный для низких оценок
+                let scoreLabel = 'Плохо';
+                
+                if (score >= 7) {
+                    scoreColor = '#28a745'; // зеленый для высоких оценок
+                    scoreLabel = 'Отлично';
+                } else if (score >= 4) {
+                    scoreColor = '#ffc107'; // желтый для средних оценок
+                    scoreLabel = 'Средне';
+                }
+                
+                // Определяем заголовок в зависимости от типа анализа
+                let scoreTitle = '🎨 Оценка визуального стиля';
+                if (analysisType === 'text') {
+                    scoreTitle = '📝 Оценка качества контента';
+                } else if (analysisType === 'image') {
+                    scoreTitle = '🎨 Оценка визуального стиля';
+                } else {
+                    scoreTitle = '🎨 Оценка визуального стиля';
+                }
+                
+                designScoreHtml += '<div class="analysis-section" style="background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);">';
+                designScoreHtml += `<h4>${scoreTitle}</h4>`;
+                designScoreHtml += `<div style="display: flex; align-items: center; gap: 15px; margin-top: 10px;">`;
+                designScoreHtml += `<div style="font-size: 48px; font-weight: bold; color: ${scoreColor};">${score.toFixed(1)}</div>`;
+                designScoreHtml += `<div style="flex: 1;">`;
+                designScoreHtml += `<div style="font-size: 18px; font-weight: 600; color: ${scoreColor}; margin-bottom: 5px;">${scoreLabel}</div>`;
+                designScoreHtml += `<div style="width: 100%; height: 20px; background: #e0e0e0; border-radius: 10px; overflow: hidden;">`;
+                designScoreHtml += `<div style="width: ${(score / 10) * 100}%; height: 100%; background: linear-gradient(90deg, ${scoreColor} 0%, ${scoreColor}dd 100%); transition: width 0.5s;"></div>`;
+                designScoreHtml += `</div></div></div>`;
+                designScoreHtml += '</div>';
+            }
+
+            // Competitive Potential (конкурентный потенциал) - в конце
+            if (analysis.competitive_potential) {
+                const potential = analysis.competitive_potential.toLowerCase();
+                let potentialColor = '#c33';
+                let potentialIcon = '📉';
+                
+                if (potential.includes('высокий') || potential.includes('высок')) {
+                    potentialColor = '#28a745';
+                    potentialIcon = '📈';
+                } else if (potential.includes('средний') || potential.includes('средн')) {
+                    potentialColor = '#ffc107';
+                    potentialIcon = '➡️';
+                }
+                
+                competitivePotentialHtml += '<div class="analysis-section" style="background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);">';
+                competitivePotentialHtml += `<h4>${potentialIcon} Конкурентный потенциал</h4>`;
+                competitivePotentialHtml += `<div class="analysis-text" style="padding: 12px; background: white; border-radius: 6px; border-left: 4px solid ${potentialColor}; margin-top: 10px;">`;
+                competitivePotentialHtml += `<strong style="color: ${potentialColor};">${escapeHtml(analysis.competitive_potential)}</strong>`;
+                competitivePotentialHtml += '</div></div>';
+            }
+
+            // Добавляем оценки в конец
+            html += designScoreHtml;
+            html += competitivePotentialHtml;
+
+            return html || '<p>Нет данных для отображения</p>';
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function showResult(data) {
+            const resultContent = document.getElementById('result-content');
+            
+            try {
+                let html = '';
+
+                // Обработка данных парсинга URL
+                if (data.parse_result) {
+                    const parseResult = data.parse_result;
+                    if (parseResult.status === 'success') {
+                        html += '<div class="parse-info">';
+                        html += '<h4>📄 Информация о странице</h4>';
+                        html += `<p><strong>URL:</strong> ${escapeHtml(parseResult.url)}</p>`;
+                        html += `<p><strong>Заголовок:</strong> ${escapeHtml(parseResult.title || 'Не найден')}</p>`;
+                        if (parseResult.h1 && parseResult.h1 !== 'Не найден') {
+                            html += `<p><strong>H1:</strong> ${escapeHtml(parseResult.h1)}</p>`;
+                        }
+                        if (parseResult.meta_description && parseResult.meta_description !== 'Не найден') {
+                            html += `<p><strong>Мета-описание:</strong> ${escapeHtml(parseResult.meta_description)}</p>`;
+                        }
+                        html += '</div>';
+                    }
+                }
+
+                // Обработка анализа
+                let analysisData = null;
+                let modelName = null;
+                
+                if (data.analysis) {
+                    // Если analysis - это объект с полями status, analysis, model (структура от API)
+                    if (typeof data.analysis === 'object' && data.analysis.analysis) {
+                        analysisData = data.analysis.analysis;
+                        modelName = data.analysis.model;
+                    }
+                    // Если analysis - это строка JSON
+                    else if (typeof data.analysis === 'string') {
+                        try {
+                            let cleanJson = data.analysis.trim();
+                            cleanJson = cleanJson.replace(/^```json\s*/i, '').replace(/```\s*$/, '');
+                            cleanJson = cleanJson.replace(/^```\s*/i, '').replace(/```\s*$/, '');
+                            const parsed = JSON.parse(cleanJson);
+                            // Проверяем структуру
+                            if (parsed.analysis) {
+                                analysisData = parsed.analysis;
+                                modelName = parsed.model;
+                            } else {
+                                analysisData = parsed;
+                            }
+                        } catch (e) {
+                            console.error('Ошибка парсинга analysis:', e);
+                            html += '<p style="color: #c33;">⚠️ Ошибка при обработке данных анализа</p>';
+                        }
+                    }
+                    // Если analysis - это напрямую объект с данными анализа
+                    else if (typeof data.analysis === 'object') {
+                        // Проверяем, есть ли вложенное поле analysis
+                        if (data.analysis.сильные_стороны || data.analysis.слабые_стороны) {
+                            // Это уже данные анализа
+                            analysisData = data.analysis;
+                        } else if (data.analysis.analysis) {
+                            // Это обертка с полем analysis
+                            analysisData = data.analysis.analysis;
+                            modelName = data.analysis.model;
+                        } else {
+                            analysisData = data.analysis;
+                        }
+                    }
+                }
+
+                // Если модель не найдена в analysis, ищем в корне data
+                if (!modelName && data.model) {
+                    modelName = data.model;
+                }
+
+                if (analysisData) {
+                    // Определяем тип анализа на основе структуры данных
+                    let analysisType = 'url'; // по умолчанию
+                    if (data.parse_result) {
+                        analysisType = 'url';
+                    } else if (data.filename) {
+                        analysisType = 'image';
+                    } else if (!data.parse_result && !data.filename) {
+                        analysisType = 'text';
+                    }
+                    html += formatAnalysis(analysisData, analysisType);
+                } else {
+                    console.log('Данные анализа не найдены. Структура data:', data);
+                }
+
+                // Если есть модель, показываем её
+                if (modelName) {
+                    html += `<p style="margin-top: 20px; color: #666; font-size: 12px;">Модель: ${escapeHtml(modelName)}</p>`;
+                }
+
+                resultContent.innerHTML = html || '<p>Нет данных для отображения</p>';
+                
+                document.getElementById('result').classList.add('show');
+                document.getElementById('error').classList.remove('show');
+            } catch (error) {
+                console.error('Ошибка в showResult:', error);
+                showError('Ошибка при отображении результата. Проверьте консоль браузера для деталей.');
+            }
+        }
+
+        async function analyzeText() {
+            const text = document.getElementById('text-input').value.trim();
+            if (!text) {
+                showError('Введите текст для анализа');
+                return;
+            }
+
+            showLoading();
+
+            try {
+                const response = await fetch(API_BASE + '/analyze_text', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ text: text })
+                });
+
+                // Проверяем статус ответа
+                if (!response.ok) {
+                    throw new Error(`HTTP ошибка: ${response.status} ${response.statusText}`);
+                }
+                
+                const data = await response.json();
+                hideLoading();
+
+                if (data.status === 'error') {
+                    // Проверяем, не содержит ли сообщение технические детали
+                    let errorMessage = data.message || 'Произошла ошибка при анализе';
+                    
+                    // Если сообщение содержит технические детали парсинга, заменяем на понятное
+                    if (errorMessage.includes('сильные_стороны') || 
+                        errorMessage.includes('raw_response') ||
+                        errorMessage.match(/['"]\s*[а-яё_]+/i)) {
+                        errorMessage = 'Модель вернула некорректный ответ. Попробуйте еще раз или используйте другую модель.';
+                    }
+                    
+                    showError(errorMessage);
+                } else {
+                    showResult(data);
+                }
+            } catch (error) {
+                hideLoading();
+                console.error('Ошибка в analyzeText:', error);
+                
+                if (error instanceof SyntaxError) {
+                    showError('Ошибка при обработке ответа от сервера. Сервер вернул невалидный JSON. Попробуйте еще раз.');
+                } else if (error.message && !error.message.includes('сильные_стороны') && !error.message.match(/['"]\s*[а-яё_]+/i)) {
+                    // Показываем сообщение только если это не техническая ошибка парсинга
+                    showError(error.message);
+                } else {
+                    showError('Произошла ошибка при запросе. Попробуйте еще раз.');
+                }
+            }
+        }
+
+        async function analyzeImage() {
+            const fileInput = document.getElementById('image-input');
+            const file = fileInput.files[0];
+
+            if (!file) {
+                showError('Выберите изображение');
+                return;
+            }
+
+            showLoading();
+
+            try {
+                const formData = new FormData();
+                formData.append('file', file);
+
+                const response = await fetch(API_BASE + '/analyze_image', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+                hideLoading();
+
+                if (data.status === 'error') {
+                    // Проверяем, не содержит ли сообщение технические детали
+                    let errorMessage = data.message || 'Произошла ошибка при анализе';
+                    
+                    // Если сообщение содержит технические детали парсинга, заменяем на понятное
+                    if (errorMessage.includes('сильные_стороны') || 
+                        errorMessage.includes('raw_response') ||
+                        errorMessage.match(/['"]\s*[а-яё_]+/i)) {
+                        errorMessage = 'Модель вернула некорректный ответ. Попробуйте еще раз или используйте другую модель.';
+                    }
+                    
+                    showError(errorMessage);
+                } else {
+                    showResult(data);
+                }
+            } catch (error) {
+                hideLoading();
+                if (error instanceof SyntaxError) {
+                    showError('Ошибка при обработке ответа от сервера. Попробуйте еще раз.');
+                } else {
+                    showError(error.message || 'Произошла ошибка при запросе');
+                }
+            }
+        }
+
+        async function parseUrl() {
+            const url = document.getElementById('url-input').value.trim();
+            if (!url) {
+                showError('Введите URL');
+                return;
+            }
+
+            showLoading();
+
+            try {
+                const response = await fetch(API_BASE + '/parse_demo', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ url: url })
+                });
+
+                const data = await response.json();
+                hideLoading();
+
+                if (data.parse_result && data.parse_result.status === 'error') {
+                    showError(data.parse_result.message || 'Произошла ошибка при парсинге');
+                } else if (data.analysis && data.analysis.status === 'error') {
+                    showError(data.analysis.message || 'Произошла ошибка при анализе');
+                } else {
+                    showResult(data);
+                }
+            } catch (error) {
+                hideLoading();
+                if (error instanceof SyntaxError) {
+                    showError('Ошибка при обработке ответа от сервера. Попробуйте еще раз.');
+                } else {
+                    showError(error.message || 'Произошла ошибка при запросе');
+                }
+            }
+        }
+
+        async function showHistory() {
+            showLoading();
+
+            try {
+                const response = await fetch(API_BASE + '/history');
+                const data = await response.json();
+                hideLoading();
+
+                if (data.status === 'success') {
+                    showResult(data);
+                } else {
+                    showError('Не удалось загрузить историю');
+                }
+            } catch (error) {
+                hideLoading();
+                if (error instanceof SyntaxError) {
+                    showError('Ошибка при обработке ответа от сервера. Попробуйте еще раз.');
+                } else {
+                    showError(error.message || 'Произошла ошибка при запросе');
+                }
+            }
+        }
+    </script>
+</body>
+</html>
